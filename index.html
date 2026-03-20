@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PET Upcycling Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0f0d;
+      --surface: #111a14;
+      --surface2: #172010;
+      --accent: #4ade80;
+      --accent2: #86efac;
+      --warn: #fbbf24;
+      --red: #f87171;
+      --text: #e2f5e8;
+      --muted: #6b8f74;
+      --border: #1e3324;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; left: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(74,222,128,0.06) 0%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+    .wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 60px 24px 100px;
+      position: relative; z-index: 1;
+    }
+    header { margin-bottom: 56px; animation: fadeUp 0.7s ease both; }
+    .tag {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--accent); border: 1px solid var(--accent);
+      padding: 4px 12px; border-radius: 2px; margin-bottom: 20px; opacity: 0.8;
+    }
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 400; line-height: 1.15;
+      color: var(--text); margin-bottom: 16px;
+    }
+    h1 span { color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 1rem; line-height: 1.7; max-width: 540px; }
+    .subtitle strong { color: var(--accent2); font-weight: 400; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 32px; margin-bottom: 24px;
+      animation: fadeUp 0.7s ease both;
+    }
+    .card:nth-child(2) { animation-delay: 0.1s; }
+    .card-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 24px;
+    }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 560px) { .input-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .field label {
+      font-size: 13px; color: var(--muted);
+      font-family: 'DM Mono', monospace; letter-spacing: 0.05em;
+    }
+    .field input {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      font-family: 'Outfit', sans-serif; font-size: 15px;
+      padding: 12px 16px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(74,222,128,0.08);
+    }
+    .field input::placeholder { color: var(--muted); opacity: 0.5; }
+    .slider-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .slider-row { display: flex; align-items: center; gap: 12px; }
+    input[type=range] {
+      flex: 1; -webkit-appearance: none;
+      height: 4px; background: var(--border); border-radius: 2px; outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent); cursor: pointer;
+      border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--accent);
+    }
+    .slider-val {
+      font-family: 'DM Mono', monospace; font-size: 13px;
+      color: var(--accent); min-width: 32px; text-align: right;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px; margin-top: 28px;
+      background: var(--accent); color: #0a0f0d; border: none; border-radius: 8px;
+      font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 600;
+      padding: 14px 32px; cursor: pointer;
+      transition: background 0.2s, transform 0.1s; letter-spacing: 0.02em;
+    }
+    .btn:hover { background: var(--accent2); }
+    .btn:active { transform: scale(0.98); }
+    .btn svg { width: 18px; height: 18px; }
+    #results { display: none; animation: fadeUp 0.5s ease both; }
+    .results-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; margin-bottom: 28px; }
+    @media (max-width: 560px) { .results-grid { grid-template-columns: 1fr; } }
+    .result-box {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px 22px;
+      position: relative; overflow: hidden;
+    }
+    .result-box.green { border-color: rgba(74,222,128,0.3); }
+    .result-box.yellow { border-color: rgba(251,191,36,0.3); }
+    .result-box.blue { border-color: rgba(96,165,250,0.3); }
+    .result-box.redd { border-color: rgba(248,113,113,0.25); }
+    .result-box::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+    }
+    .result-box.green::before { background: var(--accent); }
+    .result-box.yellow::before { background: var(--warn); }
+    .result-box.blue::before { background: #60a5fa; }
+    .result-box.redd::before { background: var(--red); }
+    .result-label {
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px;
+    }
+    .result-value {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      font-weight: 400; line-height: 1; margin-bottom: 4px;
+    }
+    .result-box.green .result-value { color: var(--accent); }
+    .result-box.yellow .result-value { color: var(--warn); }
+    .result-box.blue .result-value { color: #93c5fd; }
+    .result-box.redd .result-value { color: var(--red); }
+    .result-sub { font-size: 12px; color: var(--muted); }
+    .breakdown { border-top: 1px solid var(--border); padding-top: 24px; margin-top: 4px; }
+    .breakdown-title {
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 16px;
+    }
+    .breakdown-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid rgba(30,51,36,0.6); font-size: 14px;
+    }
+    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-row .lbl { color: var(--muted); }
+    .breakdown-row .val { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text); }
+    .breakdown-row .val.pos { color: var(--accent); }
+    .breakdown-row .val.neg { color: var(--red); }
+    .breakdown-row .val.neutral { color: var(--warn); }
+    .bar-section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .bar-label {
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 16px;
+    }
+    .bar-item { margin-bottom: 14px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .bar-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .bar-fill {
+      height: 100%; border-radius: 4px; width: 0;
+      transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .bar-fill.green { background: var(--accent); }
+    .bar-fill.warn  { background: var(--warn); }
+    .bar-fill.red   { background: var(--red); }
+    .bar-fill.blue  { background: #60a5fa; }
+    footer {
+      margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+      letter-spacing: 0.08em; animation: fadeUp 0.7s ease 0.4s both;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="tag">Research Tool · CS50x Final Project</div>
+    <h1>PET Upcycling<br><span>Impact Calculator</span></h1>
+    <p class="subtitle">
+      Based on <strong>selective photocatalytic recycling of PET plastic</strong> using
+      Brookite TiO₂/rGO catalyst under visible sunlight.
+      Enter your facility data to estimate economic returns and CO₂ reduction.
+    </p>
+  </header>
+
+  <div class="card">
+    <div class="card-title">// Facility Input Parameters</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>PET Waste Input (tons/year)</label>
+        <input type="number" id="petTons" placeholder="e.g. 500" min="1" value="500"/>
+      </div>
+      <div class="field">
+        <label>Operational Days / Year</label>
+        <input type="number" id="opDays" placeholder="e.g. 300" min="1" max="365" value="300"/>
+      </div>
+      <div class="field slider-wrap">
+        <label>Solution pH (2 = optimal yield)</label>
+        <div class="slider-row">
+          <input type="range" id="phSlider" min="1" max="4" step="0.5" value="2"
+                 oninput="document.getElementById('phVal').textContent = this.value"/>
+          <span class="slider-val" id="phVal">2</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Market Price — Acetic Acid (USD/ton)</label>
+        <input type="number" id="aceticPrice" value="600" min="100"/>
+      </div>
+      <div class="field">
+        <label>Market Price — Formic Acid (USD/ton)</label>
+        <input type="number" id="formicPrice" value="700" min="100"/>
+      </div>
+      <div class="field">
+        <label>Operational Cost (USD/ton PET)</label>
+        <input type="number" id="opCost" value="80" min="0"/>
+      </div>
+    </div>
+    <button class="btn" onclick="calculate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+      </svg>
+      Calculate Impact
+    </button>
+  </div>
+
+  <div id="results">
+    <div class="card">
+      <div class="card-title">// Environmental & Economic Output</div>
+      <div class="results-grid">
+        <div class="result-box green">
+          <div class="result-label">Organic Acids Produced</div>
+          <div class="result-value" id="r-acids">—</div>
+          <div class="result-sub">tons / year</div>
+        </div>
+        <div class="result-box yellow">
+          <div class="result-label">Gross Revenue</div>
+          <div class="result-value" id="r-revenue">—</div>
+          <div class="result-sub">USD / year</div>
+        </div>
+        <div class="result-box blue">
+          <div class="result-label">Net Profit</div>
+          <div class="result-value" id="r-profit">—</div>
+          <div class="result-sub">USD / year</div>
+        </div>
+        <div class="result-box redd">
+          <div class="result-label">CO₂ Avoided vs Incineration</div>
+          <div class="result-value" id="r-co2">—</div>
+          <div class="result-sub">tons CO₂ / year</div>
+        </div>
+      </div>
+
+      <div class="breakdown">
+        <div class="breakdown-title">// Detailed Breakdown</div>
+        <div class="breakdown-row"><span class="lbl">Acetic Acid Produced</span><span class="val pos" id="b-acetic">—</span></div>
+        <div class="breakdown-row"><span class="lbl">Formic Acid Produced</span><span class="val pos" id="b-formic">—</span></div>
+        <div class="breakdown-row"><span class="lbl">Acetic Acid Revenue</span><span class="val pos" id="b-acetic-rev">—</span></div>
+        <div class="breakdown-row"><span class="lbl">Formic Acid Revenue</span><span class="val pos" id="b-formic-rev">—</span></div>
+        <div class="breakdown-row"><span class="lbl">Total Operational Cost</span><span class="val neg" id="b-cost">—</span></div>
+        <div class="breakdown-row"><span class="lbl">Gross Margin</span><span class="val neutral" id="b-margin">—</span></div>
+        <div class="breakdown-row"><span class="lbl">CO₂ Emitted (this system)</span><span class="val neutral" id="b-co2-emit">—</span></div>
+        <div class="breakdown-row"><span class="lbl">CO₂ if Incinerated</span><span class="val neg" id="b-co2-inc">—</span></div>
+        <div class="breakdown-row"><span class="lbl">Carbon Stored in Acids</span><span class="val pos" id="b-carbon">—</span></div>
+      </div>
+
+      <div class="bar-section">
+        <div class="bar-label">// CO₂ Emissions Comparison (kg CO₂e / ton PET)</div>
+        <div class="bar-item">
+          <div class="bar-meta"><span>Incineration</span><span>~2,293 kg</span></div>
+          <div class="bar-track"><div class="bar-fill red" id="bar-inc"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-meta"><span>Pyrolysis</span><span>~1,600 kg</span></div>
+          <div class="bar-track"><div class="bar-fill warn" id="bar-pyr"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-meta"><span>Mechanical Recycling</span><span>~400 kg</span></div>
+          <div class="bar-track"><div class="bar-fill blue" id="bar-mech"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-meta"><span>This System (Photocatalytic)</span><span>~100 kg</span></div>
+          <div class="bar-track"><div class="bar-fill green" id="bar-photo"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Ali Alqadhib · CS50x 2026 · Diwan Al-Maaref Private School, Saudi Arabia</span>
+    <span>Patent Application No. SA1020257911 (pending)</span>
+  </footer>
+</div>
+
+<script>
+  function phYieldFactor(ph) {
+    const t = { 1: 0.65, 1.5: 0.85, 2: 1.0, 2.5: 0.75, 3: 0.55, 3.5: 0.38, 4: 0.25 };
+    return t[ph] || 1.0;
+  }
+
+  function fmt(n, d = 0) {
+    return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function calculate() {
+    const petTons      = parseFloat(document.getElementById('petTons').value)    || 0;
+    const ph           = parseFloat(document.getElementById('phSlider').value);
+    const aceticPrice  = parseFloat(document.getElementById('aceticPrice').value) || 600;
+    const formicPrice  = parseFloat(document.getElementById('formicPrice').value) || 700;
+    const opCostPerTon = parseFloat(document.getElementById('opCost').value)      || 80;
+
+    if (petTons <= 0) { alert('Please enter a valid PET input amount.'); return; }
+
+    const yf        = phYieldFactor(ph);
+    const totalAcids = petTons * 0.241 * yf;
+    const aceticTons = totalAcids * 0.78;
+    const formicTons = totalAcids * 0.22;
+
+    const aceticRev  = aceticTons * aceticPrice;
+    const formicRev  = formicTons * formicPrice;
+    const totalRev   = aceticRev + formicRev;
+    const totalCost  = petTons * opCostPerTon;
+    const netProfit  = totalRev - totalCost;
+    const margin     = totalRev > 0 ? (netProfit / totalRev * 100) : 0;
+
+    const co2Emitted     = petTons * 0.100;   // tons CO2
+    const co2Incinerated = petTons * 2.293;
+    const co2Avoided     = co2Incinerated - co2Emitted;
+    const carbonInAcids  = aceticTons * 0.40 + formicTons * 0.261;
+
+    document.getElementById('r-acids').textContent   = fmt(totalAcids, 1) + ' t';
+    document.getElementById('r-revenue').textContent = '$' + fmt(totalRev);
+    document.getElementById('r-profit').textContent  = (netProfit >= 0 ? '+' : '') + '$' + fmt(netProfit);
+    document.getElementById('r-co2').textContent     = fmt(co2Avoided) + ' t';
+
+    document.getElementById('b-acetic').textContent     = fmt(aceticTons, 2) + ' tons';
+    document.getElementById('b-formic').textContent     = fmt(formicTons, 2) + ' tons';
+    document.getElementById('b-acetic-rev').textContent = '+ $' + fmt(aceticRev);
+    document.getElementById('b-formic-rev').textContent = '+ $' + fmt(formicRev);
+    document.getElementById('b-cost').textContent       = '− $' + fmt(totalCost);
+    document.getElementById('b-margin').textContent     = fmt(margin, 1) + '%';
+    document.getElementById('b-co2-emit').textContent   = fmt(co2Emitted, 1) + ' t CO₂';
+    document.getElementById('b-co2-inc').textContent    = fmt(co2Incinerated, 1) + ' t CO₂';
+    document.getElementById('b-carbon').textContent     = fmt(carbonInAcids, 2) + ' t C';
+
+    document.getElementById('results').style.display = 'block';
+
+    setTimeout(() => {
+      document.getElementById('bar-inc').style.width  = '100%';
+      document.getElementById('bar-pyr').style.width  = (1600/2293*100) + '%';
+      document.getElementById('bar-mech').style.width = (400/2293*100)  + '%';
+      document.getElementById('bar-photo').style.width= (100/2293*100)  + '%';
+    }, 100);
+
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>
